@@ -8855,6 +8855,9 @@ type GatewayConnector struct {
 	// This member is required.
 	PortName *string
 
+	// The deregistration delay settings for the targets of this connector.
+	DeregistrationDelay *GatewayConnectorDeregistrationDelay
+
 	// The filters that control which gateway ingress paths the connector applies to.
 	Filters *GatewayConnectorFilters
 
@@ -8872,6 +8875,11 @@ func (v *GatewayConnector) Serialize(s smithy.ShapeSerializer) {
 }
 
 func (v *GatewayConnector) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.DeregistrationDelay != nil {
+		s.WriteStruct(schemas.GatewayConnector_deregistrationDelay)
+		v.DeregistrationDelay.SerializeMembers(s)
+		s.CloseStruct()
+	}
 	if v.Filters != nil {
 		s.WriteStruct(schemas.GatewayConnector_filters)
 		v.Filters.SerializeMembers(s)
@@ -8889,6 +8897,9 @@ func (v *GatewayConnector) SerializeMembers(s smithy.ShapeSerializer) {
 func (v *GatewayConnector) Deserialize(d smithy.ShapeDeserializer) error {
 	return smithy.ReadStruct(d, schemas.GatewayConnector, func(s *smithy.Schema) error {
 		switch s {
+		case schemas.GatewayConnector_deregistrationDelay:
+			v.DeregistrationDelay = &GatewayConnectorDeregistrationDelay{}
+			return v.DeregistrationDelay.Deserialize(d)
 		case schemas.GatewayConnector_filters:
 			v.Filters = &GatewayConnectorFilters{}
 			return v.Filters.Deserialize(d)
@@ -8898,6 +8909,40 @@ func (v *GatewayConnector) Deserialize(d smithy.ShapeDeserializer) error {
 		case schemas.GatewayConnector_portName:
 			v.PortName = new(string)
 			return d.ReadString(schemas.GatewayConnector_portName, v.PortName)
+		}
+		return nil
+	})
+}
+
+// The amount of time to allow in-flight requests to complete before a
+// deregistering target is removed.
+type GatewayConnectorDeregistrationDelay struct {
+
+	// The amount of time, in seconds, to wait before a deregistering target is
+	// removed. A value of 0 removes the target immediately. The valid range is 0-3600
+	// seconds. The default value is 300 seconds.
+	TimeoutSeconds *int32
+
+	noSmithyDocumentSerde
+}
+
+func (v *GatewayConnectorDeregistrationDelay) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GatewayConnectorDeregistrationDelay)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GatewayConnectorDeregistrationDelay) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.TimeoutSeconds != nil {
+		s.WriteInt32(schemas.GatewayConnectorDeregistrationDelay_timeoutSeconds, *v.TimeoutSeconds)
+	}
+}
+func (v *GatewayConnectorDeregistrationDelay) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.GatewayConnectorDeregistrationDelay, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.GatewayConnectorDeregistrationDelay_timeoutSeconds:
+			v.TimeoutSeconds = new(int32)
+			return d.ReadInt32(schemas.GatewayConnectorDeregistrationDelay_timeoutSeconds, v.TimeoutSeconds)
 		}
 		return nil
 	})
@@ -12739,8 +12784,40 @@ func (v *ManagedInstancesProvider) Deserialize(d smithy.ShapeDeserializer) error
 // data volume configuration for the instances.
 type ManagedInstancesStorageConfiguration struct {
 
-	// The size of the data volume.
+	// The number of I/O operations per second (IOPS) to provision for the data
+	// volume. This parameter maps 1:1 with the Iops parameter of the CreateVolume
+	// API. The supported range depends on the volume type and size. For more
+	// information, see [CreateVolume]in the Amazon EC2 API Reference.
+	//
+	// If you don't specify IOPS, Amazon EC2 uses the default for the volume type.
+	//
+	// [CreateVolume]: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVolume.html
+	Iops *int32
+
+	// The size of the data volume, in GiB. If you don't specify a size, Amazon ECS
+	// uses 80 GiB.
 	StorageSizeGiB *int32
+
+	// The throughput to provision for the data volume, in MiB/s. This parameter maps
+	// 1:1 with the Throughput parameter of the CreateVolume API. The supported range
+	// depends on the volume type. For more information, see [CreateVolume]in the Amazon EC2 API
+	// Reference.
+	//
+	// If you don't specify throughput, Amazon EC2 uses the default for the volume
+	// type.
+	//
+	// [CreateVolume]: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVolume.html
+	ThroughputMiBps *int32
+
+	// The EBS volume type of the data volume. This parameter maps 1:1 with the
+	// VolumeType parameter of the CreateVolume API. For more information, see [CreateVolume] in the
+	// Amazon EC2 API Reference and [Amazon EBS volume types]in the Amazon EC2 User Guide.
+	//
+	// If you don't specify a volume type, Amazon ECS uses gp3 .
+	//
+	// [Amazon EBS volume types]: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-volume-types.html
+	// [CreateVolume]: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVolume.html
+	VolumeType *string
 
 	noSmithyDocumentSerde
 }
@@ -12752,16 +12829,34 @@ func (v *ManagedInstancesStorageConfiguration) Serialize(s smithy.ShapeSerialize
 }
 
 func (v *ManagedInstancesStorageConfiguration) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Iops != nil {
+		s.WriteInt32(schemas.ManagedInstancesStorageConfiguration_iops, *v.Iops)
+	}
 	if v.StorageSizeGiB != nil {
 		s.WriteInt32(schemas.ManagedInstancesStorageConfiguration_storageSizeGiB, *v.StorageSizeGiB)
+	}
+	if v.ThroughputMiBps != nil {
+		s.WriteInt32(schemas.ManagedInstancesStorageConfiguration_throughputMiBps, *v.ThroughputMiBps)
+	}
+	if v.VolumeType != nil {
+		s.WriteString(schemas.ManagedInstancesStorageConfiguration_volumeType, *v.VolumeType)
 	}
 }
 func (v *ManagedInstancesStorageConfiguration) Deserialize(d smithy.ShapeDeserializer) error {
 	return smithy.ReadStruct(d, schemas.ManagedInstancesStorageConfiguration, func(s *smithy.Schema) error {
 		switch s {
+		case schemas.ManagedInstancesStorageConfiguration_iops:
+			v.Iops = new(int32)
+			return d.ReadInt32(schemas.ManagedInstancesStorageConfiguration_iops, v.Iops)
 		case schemas.ManagedInstancesStorageConfiguration_storageSizeGiB:
 			v.StorageSizeGiB = new(int32)
 			return d.ReadInt32(schemas.ManagedInstancesStorageConfiguration_storageSizeGiB, v.StorageSizeGiB)
+		case schemas.ManagedInstancesStorageConfiguration_throughputMiBps:
+			v.ThroughputMiBps = new(int32)
+			return d.ReadInt32(schemas.ManagedInstancesStorageConfiguration_throughputMiBps, v.ThroughputMiBps)
+		case schemas.ManagedInstancesStorageConfiguration_volumeType:
+			v.VolumeType = new(string)
+			return d.ReadString(schemas.ManagedInstancesStorageConfiguration_volumeType, v.VolumeType)
 		}
 		return nil
 	})
